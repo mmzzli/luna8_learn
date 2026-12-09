@@ -5,23 +5,29 @@
 
 ## 总览
 
-| 模块 | 主题 | 预计时长* | 产出 |
-|---|---|---|---|
-| M0 | 环境搭建 + 经典知识摸底 | 0.5 天 | 可用环境、摸底得分 |
-| M1 | 量子威胁模型：什么会坏、什么不会 | 1 天 | 个人系统风险清单 |
-| M2 | 格密码最小数学（LWE / Module-LWE） | 2 天 | 玩具 LWE 加密实验 |
-| M3 | ML-KEM（FIPS 203）——替代 ECDHE | 2–3 天 | 跨实现互操作实验 |
-| M4 | ML-DSA（FIPS 204）——替代 ECDSA/EdDSA | 3 天 | 签名实验 + ML-DSA 证书 |
-| M5 | 哈希签名：SLH-DSA、LMS/HSS、XMSS | 1.5 天 | 状态复用攻击演示 |
-| M6 | PQ 时代的对称密码与 KDF / 混合组合器 | 1 天 | 混合 KEM → AES-256-GCM |
-| M7 | 混合协议：PQ-TLS 1.3 与 PKI | 1.5 天 | 本地 PQ-TLS 握手抓包 |
-| M8 | PQ 下的 HD 钱包：BIP32 / SLIP-0010 的困境 | 2 天 | 硬化派生 ML-DSA 原型 |
-| M9 | PKCS#11 v3.2 与 Luna PQC API | 2 天 | PQC PKCS#11 代码 |
-| M10 | Luna S700 → Luna 7.9+ PQC → Luna 8 | 2 天 | 差异表 + HSM 实验手册 |
-| M11 | 迁移、合规与架构 | 1 天 | 迁移方案文档 |
-| M12 | 毕业项目 + 期末考试 | 3–5 天 | 完整混合签名/密钥服务 |
+| 阶段 | 模块 | 主题 | 语言 | 预计时长* | 产出 |
+|---|---|---|---|---|---|
+| A | M0 | 环境搭建 + 经典知识摸底 | Node.js | 0.5 天 | 可用环境、摸底得分 |
+| A | M1 | 量子威胁模型：什么会坏、什么不会 | Node.js | 1 天 | 个人系统风险清单 |
+| A | M2 | 格密码最小数学（LWE / Module-LWE） | Node.js | 2 天 | 玩具 LWE 加密实验 |
+| A | M3 | ML-KEM（FIPS 203）——替代 ECDHE | Node.js | 2–3 天 | 跨实现互操作实验 |
+| A | M4 | ML-DSA（FIPS 204）——替代 ECDSA/EdDSA | Node.js | 3 天 | 签名实验 + ML-DSA 证书 |
+| A | M5 | 哈希签名：SLH-DSA、LMS/HSS、XMSS | Node.js | 1.5 天 | 状态复用攻击演示 |
+| A | M6 | PQ 时代的对称密码与 KDF / 混合组合器 | Node.js | 1 天 | 混合 KEM → AES-256-GCM |
+| A | M7 | 混合协议：PQ-TLS 1.3 与 PKI | OpenSSL CLI | 1.5 天 | 本地 PQ-TLS 握手抓包 |
+| A | M8 | PQ 下的 HD 钱包：BIP32 / SLIP-0010 的困境 | Node.js | 2 天 | 硬化派生 ML-DSA 原型 |
+| 过渡 | R0 | Rust 速成（只学本课用得到的） | Rust | 3–5 天 | 用 Rust 重写 M3/M4/M6 实验 |
+| B | M9 | PKCS#11 v3.2 与 Luna PQC API | Rust | 3 天 | PQC PKCS#11 代码 |
+| B | M10 | Luna S700 → Luna 7.9+ PQC → Luna 8 | Rust + cmu | 2 天 | 差异表 + HSM 实验手册 |
+| B | M11 | 迁移、合规与架构 | 文档 | 1 天 | 迁移方案文档 |
+| B | M12 | 毕业项目 + 期末考试 | Rust | 5–7 天 | 完整混合签名/密钥服务 |
 
-\* 按每天 1–1.5 小时估算，总计约 5–7 周。
+\* 按每天 1–1.5 小时估算，总计约 6–8 周。
+
+**为什么分两种语言**：每个阶段只攻克一个新难点。
+- 阶段 A 用 Node.js：改一行代码毫秒级出结果，注意力 100% 放在算法和协议上。
+- R0 单独学 Rust：用 Rust 重写**已经懂的**算法实验，只和语法、编译器打交道。
+- 阶段 B 用 Rust：密码学和 Rust 都不再是障碍后，专心攻克 PKCS#11 / Luna FFI 和生产级工程。
 
 **主线**：每个 PQC 算法都按「经典对应物 → 直觉 → 标准接口与参数 → 动手 → Luna 上怎么用」五步走。
 
@@ -30,7 +36,7 @@
 ## M0 环境搭建 + 经典知识摸底
 
 ### 目标
-- 环境可运行 OpenSSL ≥ 3.5 的 PQC 算法和 Python 教学库。
+- 环境可运行 OpenSSL ≥ 3.5 的 PQC 算法和 Node.js 教学库。
 - 确认学员经典知识的真实水平，记录薄弱点。
 
 ### 步骤
@@ -42,17 +48,24 @@
    $OPENSSL list -kem-algorithms          # 应看到 ML-KEM-512/768/1024
    $OPENSSL list -signature-algorithms | grep -i -E "ml-dsa|slh-dsa"
    ```
-2. Python：
+2. Node.js（阶段 A 全程使用）：
    ```bash
-   python3 -m venv .venv && source .venv/bin/activate
-   pip install cryptography kyber-py dilithium-py pytest
-   # 可选（性能/更多算法）：brew install liboqs && pip install liboqs-python
+   brew install node            # 需要 >= 24；也可以用 nvm / fnm
+   node --version
+   cd labs && npm init -y && npm pkg set type=module
+   npm install @noble/post-quantum @noble/curves @noble/hashes
+   npm install -D typescript @types/node
    ```
-   导师：确认 `kyber_py.ml_kem` 和 `dilithium_py.ml_dsa` 的实际 API（`help()`），写进 `notes/m00_env.md`。
-3. 写 `labs/m00_env/check_env.py`：打印 OpenSSL 版本、各库版本，完成一次 ML-KEM-768 和 ML-DSA-65 的最小往返。
+   - 运行 TypeScript：`node file.ts`（Node ≥ 24 内置类型剥离）；不支持时用 `npx tsx file.ts`。
+   - 测试：`node --test`（内置 `node:test` + `node:assert/strict`，不装额外框架）。
+   - 导师：确认以下 API 并写进 `notes/m00_env.md`（**以 node_modules 里的 `.d.ts` 为准**，不同版本参数顺序可能不同）：
+     - `@noble/post-quantum`：`ml_kem768.keygen(seed?)`、`encapsulate`、`decapsulate`；`ml_dsa65.keygen(seed?)`、`sign`、`verify`（含 context 选项）；`slh_dsa_sha2_128s` 等。
+     - `node:crypto` 对 ML-KEM / ML-DSA 的原生支持（`generateKeyPairSync('ml-dsa-65')`、`crypto.encapsulate` 等）从哪个 Node 版本开始提供【待核实】。
+3. Rust **暂不安装**，到 R0 再装。
+4. 写 `labs/m00_env/check_env.ts`：打印 OpenSSL、Node 版本和各库版本，完成一次 ML-KEM-768 和 ML-DSA-65 的最小往返。
 
 ### 验收
-- `python labs/m00_env/check_env.py` 全部 OK。
+- `node labs/m00_env/check_env.ts` 全部 OK。
 
 ### 摸底测验（导师用答案）
 1. ECDHE 为什么提供前向保密？→ 每次会话用临时密钥对，用完销毁；长期私钥泄露也无法还原过去的会话密钥。
@@ -84,7 +97,7 @@
 ### 实验 `labs/m01_inventory/`
 - 导师引导学员列出自己工作中涉及的系统（钱包、TLS、代码签名、HSM 上的密钥……）。
 - 生成 `inventory.md` 表格：资产 | 算法 | 用途（机密性/认证） | 数据或密钥寿命 | 量子风险等级 | 目标 PQC 算法。
-- 🧑 学员动手：写 `mosca.py`，输入 x、y、z，输出是否已处于风险期，并为表中每一行打分。
+- 🧑 学员动手：写 `mosca.ts`，输入 x、y、z，输出是否已处于风险期，并为表中每一行打分。
 
 ### 验收
 - inventory.md 至少 5 行，每行风险判断合理（导师逐行点评）。
@@ -112,7 +125,7 @@
 - **解密失败概率**：噪声太大时解密可能出错；ML-KEM 把它压到天文数字级别的低（ML-KEM-768 约 2^-164）。
 - **压缩**：丢掉低位比特来减小密文——这也是噪声的一部分。
 
-### 实验 `labs/m02_toy_lwe/`（纯 Python，小参数）
+### 实验 `labs/m02_toy_lwe/`（纯 TypeScript，小参数；注意用 `number` 即可，q 很小不会溢出，模运算要处理 JS 负数取模）
 1. 实现 Regev 风格的单比特加密：n=16、m=32、q=257（导师可调整）。
    - KeyGen：随机 A、小 s、小 e，b = A·s + e mod q
    - Enc(bit)：随机 0/1 向量 r，u = rᵀA，v = rᵀb + bit·⌊q/2⌋
@@ -122,7 +135,7 @@
 4. 实现 Z_q[X]/(X^n + 1) 上的多项式乘法（n=8），验证 X^n ≡ −1（负循环卷积）。
 
 ### 验收
-- `pytest labs/m02_toy_lwe` 通过：正常参数下 1000 次往返 0 失败；e=0 时攻击脚本能 100% 恢复 s。
+- `node --test labs/m02_toy_lwe` 通过：正常参数下 1000 次往返 0 失败；e=0 时攻击脚本能 100% 恢复 s。
 
 ### 测验（导师用答案）
 1. LWE 中 e 的作用？→ 让 A·s + e 无法用线性代数直接求解；同时它也是解密失败的根源。
@@ -157,7 +170,7 @@
 - **Luna 文档细节**：`CKM_ML_KEM` 的最小/最大"key length (bits)"写作 800 / 1568，实际对应的是公钥**字节数**——训练学员细读厂商文档。
 
 ### 实验 `labs/m03_mlkem/`
-1. `roundtrip.py`：用 kyber-py 完成三个参数集的往返，并断言尺寸与上表一致。
+1. `roundtrip.ts`：用 `@noble/post-quantum` 完成三个参数集的往返，并断言尺寸与上表一致；再用固定 64 字节种子验证 KeyGen 是确定性的。
 2. `openssl_cli.sh`：
    ```bash
    $OPENSSL genpkey -algorithm ML-KEM-768 -out dk.pem
@@ -168,11 +181,11 @@
    ```
    （导师先用 `$OPENSSL pkeyutl -help` 确认参数名。）
 3. 🧑 学员动手——**隐式拒绝**：篡改 ct 的 1 个字节后再 decaps → 预测：报错还是返回不同的密钥？运行验证，并解释这样设计的原因（防止选择密文攻击中的错误预言机）。
-4. 🧑 学员动手——**跨实现互操作**：从 OpenSSL 的 ek.pem 中提取原始 1184 字节 ek（去掉 SubjectPublicKeyInfo 头），用 kyber-py 封装，再用 OpenSSL 解封装，两边共享密钥必须一致。
+4. 🧑 学员动手——**跨实现互操作**：从 OpenSSL 的 ek.pem 中提取原始 1184 字节 ek（去掉 SubjectPublicKeyInfo 头），用 `@noble/post-quantum` 封装，再用 OpenSSL 解封装，两边共享密钥必须一致。若当前 Node 版本的 `node:crypto` 已支持 ML-KEM，再加一组 noble ↔ node:crypto 互操作。
 5. 可选：从 NIST ACVP-Server 仓库取 ML-KEM 测试向量，做已知答案测试（KAT）。
 
 ### 验收
-- 互操作实验共享密钥一致；篡改实验返回不同密钥且无异常；`pytest` 通过。
+- 互操作实验共享密钥一致；篡改实验返回不同密钥且无异常；`node --test` 通过。
 
 ### 测验（导师用答案）
 1. KEM 和 DH 最大的接口差异？→ DH 双方对称交换公钥；KEM 是一方公钥 + 另一方密文，非对称、一次性。
@@ -212,15 +225,15 @@
 - **失去的经典特性**（对区块链开发者很重要）：没有公钥恢复（ecrecover），必须随签名一起传公钥；没有类似 Schnorr/MuSig 的简单聚合；门限 ML-DSA 仍处于研究阶段。
 
 ### 实验 `labs/m04_mldsa/`
-1. `sign_verify.py`：用 dilithium-py 跑三个参数集，断言尺寸。
+1. `sign_verify.ts`：用 `@noble/post-quantum` 跑三个参数集，断言尺寸。
 2. 🧑 学员动手——上下文：用 ctx="A" 签名、ctx="B" 验签 → 预测结果。
 3. 🧑 学员动手——hedged 与确定性：同一消息签两次，比较签名是否相同（两种模式各做一次）。
-4. `rejection_count.py`：插桩统计 500 次签名的平均拒绝循环次数，与 FIPS 204 的期望值对比（若库未暴露计数，导师复制并修改其签名函数，或用 monkeypatch）。
+4. `rejection_count.ts`：统计 500 次签名的平均拒绝循环次数，与 FIPS 204 的期望值对比（noble 未暴露计数：导师可以把 noble 的 ml-dsa 源码复制到实验目录并插桩，或用大量签名耗时分布间接估计）。
 5. `openssl_cert.sh`：生成 ML-DSA-65 密钥和自签名 X.509 证书，`$OPENSSL x509 -text -noout` 查看；与 ECDSA P-256 证书比较文件大小。
-6. 🧑 学员动手——跨实现互操作：OpenSSL 签名 → 提取原始公钥 → dilithium-py 验签（注意 OpenSSL 默认的 ctx 为空、使用纯 ML-DSA）。
+6. 🧑 学员动手——跨实现互操作：OpenSSL 签名 → 提取原始公钥 → `@noble/post-quantum` 验签（注意 OpenSSL 默认的 ctx 为空、使用纯 ML-DSA）。
 
 ### 验收
-- 互操作验签通过；拒绝循环统计与期望值误差 < 15%；`pytest` 通过。
+- 互操作验签通过；拒绝循环统计与期望值误差 < 15%；`node --test` 通过。
 
 ### 测验（导师用答案）
 1. ML-DSA 为什么要"拒绝并重来"？→ 若不拒绝，z 的分布会依赖私钥 s1，泄露私钥。
@@ -252,9 +265,9 @@
   Luna 7 文档的机制列表中未见 SLH-DSA；Luna 8 是否支持 →【待核实】。
 
 ### 实验 `labs/m05_hashsig/`
-1. `lamport.py`：实现 Lamport OTS。🧑 学员动手：用同一密钥签两条不同消息，然后**伪造第三条消息**的签名（混合两次签名中泄露的私钥片段）。
+1. `lamport.ts`：用 `@noble/hashes` 的 SHA-256 实现 Lamport OTS。🧑 学员动手：用同一密钥签两条不同消息，然后**伪造第三条消息**的签名（混合两次签名中泄露的私钥片段）。
 2. `slhdsa_bench.sh`：用 OpenSSL 测试 SLH-DSA-SHA2-128s / 128f 的签名与验签耗时和签名大小，与 ML-DSA-65、Ed25519 对比制表。
-3. 可选：`pip install pyhsslms`，生成 LMS 密钥，模拟"从旧备份恢复导致状态回滚"，展示同一叶子被用两次。
+3. 可选：在 `lamport.ts` 基础上实现一个只有 8 个叶子的玩具 Merkle 签名（类 LMS），把状态（下一个叶子索引）存入 JSON 文件，模拟"从旧备份恢复导致状态回滚"，展示同一叶子被用两次并完成伪造。
 4. 🧑 学员动手——设计题：既然 Luna 上的 HSS 密钥不能备份，固件签名系统如何做灾备？（提示：HSS 多层树，顶层密钥给多台 HSM 上各自生成的子树签名；或在信任锚中预置多把独立公钥。）写成 `notes/m05_hss_dr.md`。
 
 ### 验收
@@ -282,11 +295,11 @@
 - 为什么要把记录（ek、ct）绑定进 KDF：防止组件被替换或重放。
 
 ### 实验 `labs/m06_hybrid_kem/`
-`hybrid.py`：X25519（`cryptography` 库）+ ML-KEM-768（kyber-py）→ HKDF-SHA384(ss_mlkem ‖ ss_x25519, info = SHA-384(ek_x ‖ ek_m ‖ ct_x ‖ ct_m)) → AES-256-GCM（含 AAD）加解密。
+`hybrid.ts`：X25519（`@noble/curves`）+ ML-KEM-768（`@noble/post-quantum`）→ HKDF-SHA384（`@noble/hashes`）(ss_mlkem ‖ ss_x25519, info = SHA-384(ek_x ‖ ek_m ‖ ct_x ‖ ct_m)) → AES-256-GCM（`node:crypto`，含 AAD）加解密。
 - 测试：正常往返；🧑 学员动手：替换其中一个组件的密文、篡改 AAD、复用 nonce 检测（应拒绝）——每一项先预测再运行。
 
 ### 验收
-- `pytest labs/m06_hybrid_kem` 全部通过，至少 5 个负面测试。
+- `node --test labs/m06_hybrid_kem` 全部通过，至少 5 个负面测试。
 
 ### 测验（导师用答案）
 1. 为什么迁移期推荐混合而非纯 PQ？→ PQC 实现和分析尚年轻；混合方案在两者之一被攻破时仍安全；也满足合规要求（导师补充 BSI/ANSSI 与 NSA 的不同立场，需核实）。
@@ -343,9 +356,9 @@
 - **区块链现状**：比特币 BIP-360（P2QRH 等）及以太坊的 PQ 路线讨论——导师联网核实最新状态，并讨论签名尺寸对区块空间的影响。
 
 ### 实验 `labs/m08_pqhd/`
-1. `slip10_ed25519.py`：实现 SLIP-0010 的 Ed25519 派生，**通过官方测试向量 1**（seed `000102030405060708090a0b0c0d0e0f`）——这是学员熟悉的内容，作为基准。
-2. `pqhd_mldsa.py`：实现上面的硬化派生 ML-DSA-65；支持路径 `m/44'/9999'/0'/0'`；非硬化索引直接抛出异常。
-3. 测试：确定性（同种子同路径 → 同密钥）、不同路径 → 不同密钥、派生出的密钥能正常签名/验签；生成 `test_vectors.json`。
+1. `slip10_ed25519.ts`：用 `@noble/hashes`（HMAC-SHA512）+ `@noble/curves`（ed25519）实现 SLIP-0010 的 Ed25519 派生，**通过官方测试向量 1**（seed `000102030405060708090a0b0c0d0e0f`）——这是学员熟悉的内容，作为基准。
+2. `pqhd_mldsa.ts`：实现上面的硬化派生 ML-DSA-65（`ml_dsa65.keygen(child_seed)`）；支持路径 `m/44'/9999'/0'/0'`；非硬化索引直接抛出异常。
+3. 测试：确定性（同种子同路径 → 同密钥）、不同路径 → 不同密钥、派生出的密钥能正常签名/验签；生成 `test_vectors.json`（种子、路径、child_seed、chain_code、公钥 SHA-256）。**这份向量会在 R0 / M12 用来验证 Rust 实现与 Node 实现结果完全一致。**
 4. 🧑 学员动手——反证实验：尝试"父私钥系数 + 小 tweak"构造子私钥，展示签名失败或范数越界，从而理解为何没有 xpub。
 
 ### 验收
@@ -356,6 +369,50 @@
 2. 为什么 ML-DSA 不能这样做？→ 私钥必须是小系数向量，相加会增大范数，破坏正确性/安全性；而且公钥中含有误差项 s2。
 3. 没有 xpub 对交易所/托管意味着什么？→ 不能只靠 xpub 生成收款地址做观察钱包，需要预生成公钥列表或在线派生服务。
 4. Luna 的 BIP32 机制是否 FIPS 认可？→ 否。
+
+---
+
+## R0 Rust 速成（阶段 A → 阶段 B 的过渡）
+
+### 目标
+只学本课程用得到的 Rust，用 Rust **重写阶段 A 中已经理解的实验**。这样学员只和语法、编译器打交道，不同时学新的密码学概念。
+
+### 讲解要点（按需讲，不追求全面）
+- 工具链：`rustup`、`cargo new / add / build / test / doc`、Cargo workspace、`clippy`、`rustfmt`。
+- 所有权与借用：用"密钥对象谁拥有、谁只读借用"来类比；`&[u8]`、`Vec<u8>`、`[u8; 32]` 的区别。
+- 错误处理：`Result`、`?`、`thiserror`（库）/ `anyhow`（二进制）。
+- trait 与泛型：够读懂 RustCrypto API 即可（`KeyInit`、`Signer`/`Verifier`、`Encapsulate`/`Decapsulate`）。
+- 密钥安全习惯：`zeroize`、常量时间比较（`subtle`）。
+- FFI 预习（为 M9 铺垫）：`extern "C"`、`#[repr(C)]` 结构体、裸指针、`unsafe` 的边界、用 `libloading` 动态加载 `.so`。
+
+### 推荐 crate（导师在 docs.rs / crates.io 核实最新版本与 API 后再用）
+| 用途 | crate |
+|---|---|
+| ML-KEM / ML-DSA / SLH-DSA（教学） | RustCrypto `ml-kem`、`ml-dsa`、`slh-dsa` |
+| 生产向实现 | `aws-lc-rs`（ML-KEM 已稳定；ML-DSA 是否仍在 unstable feature 下【待核实】） |
+| 经典算法 | `x25519-dalek`、`ed25519-dalek`、`k256` |
+| KDF / 哈希 / AEAD | `hkdf`、`hmac`、`sha2`、`aes-gcm` |
+| 工具 | `hex`、`rand`、`zeroize`、`anyhow`、`thiserror`、`serde_json` |
+| PKCS#11（M9 起） | `cryptoki`（及 `cryptoki-sys`）、`libloading` |
+
+### 实验 `labs/r0_rust/`（Cargo workspace 成员）
+1. `mlkem_roundtrip`：用 Rust 重写 M3 的往返 + 尺寸断言 + 篡改密文的隐式拒绝测试。
+2. `mldsa_sign`：用 Rust 重写 M4 的签名/验签，包含 context 负面测试。
+3. `hybrid_kem`：用 Rust 重写 M6 的 X25519 + ML-KEM-768 → HKDF-SHA384 → AES-256-GCM。
+4. 🧑 学员动手——**跨语言互操作**（本模块的核心验收）：
+   - Node 生成的 ML-DSA 公钥 + 签名 → Rust 验签通过；反之亦然。
+   - Node 封装的 ML-KEM 密文 → Rust 解封装，共享密钥一致。
+   - Rust 实现 M8 的硬化派生，结果与 `labs/m08_pqhd/test_vectors.json` 完全一致。
+5. FFI 热身：用 C 写一个只有两个函数的小动态库（其中一个接收 `#[repr(C)]` 结构体指针并回填缓冲区长度，模仿 PKCS#11 的"先问长度再取数据"风格），用 Rust + `libloading` 调用。
+
+### 验收
+- `cargo test --workspace` 全部通过；`cargo clippy -- -D warnings` 无警告；跨语言互操作全部一致。
+
+### 测验（导师用答案）
+1. 为什么密钥类型应该实现 `Zeroize` / `ZeroizeOnDrop`？→ 离开作用域时主动清零内存，减少密钥残留（core dump、swap、内存复用）。
+2. `#[repr(C)]` 的作用？→ 保证结构体字段顺序和对齐与 C ABI 一致，否则 Rust 可能重排字段。
+3. 比较 MAC/共享密钥时为什么不用 `==`？→ 可能提前退出，产生时序侧信道；应使用常量时间比较。
+4. `unsafe` 块里编译器不再替你保证什么？→ 裸指针有效性、别名规则、生命周期、FFI 函数签名正确性——由程序员自己保证。
 
 ---
 
@@ -372,17 +429,25 @@
 - 私钥包装：PKCS#8 格式（`sdk/extensions/pqc/ml_private_key_wrapping.md`）。
 - 生成密钥时只有 `CKA_PARAMETER_SET` 是必需的（放在**公钥**模板里）。
 
-### 实验 `labs/m09_pkcs11/`
+### 实验 `labs/m09_pkcs11/`（Rust）
 1. 学员整理速查卡 `notes/m09_pkcs11_pqc.md`：新属性/机制 → 含义 → 在 S700 上的经典对应物（如 CKA_PARAMETER_SET ↔ CKA_EC_PARAMS）。
-2. `pkcs11_mldsa.py`（PyKCS11 或 python-pkcs11；库不认识的新常量用数值直接传入）：
+2. **先评估 `cryptoki` crate**：导师核实当前版本是否已内置 ML-DSA / ML-KEM 的机制、属性和 `C_EncapsulateKey`【待核实】。
+   - 若已支持 → 标准部分直接用 `cryptoki`；
+   - 若未支持 → 用 `Mechanism::VendorDefined` / 原始属性类型传入数值常量，或下沉到 `cryptoki-sys` 自己构造。
+3. crate 结构：
+   - `luna_pqc::consts`：从本地语料库摘录的常量，每个常量注释里写出处文件。
+   - `luna_pqc::ffi`：**唯一允许 `unsafe` 的模块**，用 `libloading` 从 `libCryptoki2_64` 中加载 Luna 专有函数。
+   - `luna_pqc::session`：安全的高层封装（RAII 关闭 session、登录、错误码转 `thiserror` 枚举）。
+4. `bin/mldsa_sign`：
    - 后端 A：软件令牌。导师先核实 Kryoptic 等软件 PKCS#11 令牌对 ML-DSA/ML-KEM 的支持情况；不可用时说明并跳过。SoftHSMv2 只能用于经典算法回顾。
-   - 后端 B：Luna（`/usr/safenet/lunaclient/lib/libCryptoki2_64.so` 或 macOS 上对应路径，【待核实】）。
-   - 功能：生成 ML-DSA-65 密钥对 → 签名 → 读取公钥 `CKA_VALUE` → **用 OpenSSL 或 dilithium-py 在 HSM 之外验签**（互操作是本实验的核心）。
-3. `pkcs11_mlkem.py`：通过 ctypes 调用 `CA_EncapsulateKey` / `CA_DecapsulateKey`（函数签名严格按文档）；拿到的共享密钥句柄用于派生 AES 密钥并加解密一条消息。
-4. 所有 Luna 相关代码都要优雅地处理 `CKR_MECHANISM_INVALID` / `CKR_FUNCTION_NOT_SUPPORTED`，并打印"固件版本可能低于 7.9.0"。
+   - 后端 B：Luna（库路径从环境变量 `PKCS11_LIB` 读取，Linux 常见路径 `/usr/safenet/lunaclient/lib/libCryptoki2_64.so`【待核实】）。
+   - 功能：生成 ML-DSA-65 密钥对 → 签名（支持传入 context 和 hedgeVariant）→ 读取公钥 `CKA_VALUE` → **在 HSM 之外验签**（Rust `ml-dsa` crate、OpenSSL，以及阶段 A 的 Node 脚本三方交叉验证）。
+5. `bin/mlkem_encap`：通过 `ffi` 模块调用 `CA_EncapsulateKey` / `CA_DecapsulateKey`（`#[repr(C)]` 结构体和函数签名严格按 `ML-KEM_programming_guide.md`）；拿到的共享密钥句柄用于派生 AES 密钥并加解密一条消息。另写一个软件侧对照：HSM 外用 Rust `ml-kem` 封装、HSM 内解封装。
+6. 所有 Luna 相关代码都要优雅地处理 `CKR_MECHANISM_INVALID` / `CKR_FUNCTION_NOT_SUPPORTED`，并提示"固件版本可能低于 7.9.0"。
+7. 若 Luna Client 不支持 macOS【待核实】：在 macOS 上用后端 A 开发，再在 Linux 客户端主机上 `cargo build --release` 跑后端 B。
 
 ### 验收
-- 至少一个后端跑通 ML-DSA 签名 + 外部验签；Luna 后端代码通过导师审查（学员在实验分区实际运行后贴回输出）。
+- 至少一个后端跑通 ML-DSA 签名 + 外部验签；`cargo test` 通过（需要硬件的测试用 `#[ignore]` 标记，在 Luna 主机上用 `cargo test -- --ignored` 运行）；Luna 后端代码通过导师审查（学员在实验分区实际运行后贴回输出）。
 
 ### 测验（导师用答案）
 1. 生成 ML-KEM 密钥对时唯一必需的属性是什么，放在哪个模板？→ CKA_PARAMETER_SET，放在公钥模板。
@@ -425,8 +490,8 @@
 `runbook.md`，每一步写清：目的 → 命令 → 预期输出 → 失败排查 → 回滚：
 1. 确认固件/客户端版本与分区类型（V0/V1）。
 2. cmu 生成 ML-DSA-65 密钥对，列出属性。
-3. 使用 M9 脚本签名，在 HSM 外用 OpenSSL 验签。
-4. cmu 生成 ML-KEM-768 密钥对，使用 M9 脚本完成 encaps/decaps。
+3. 使用 M9 的 Rust 程序签名，在 HSM 外用 OpenSSL 验签。
+4. cmu 生成 ML-KEM-768 密钥对，使用 M9 的 Rust 程序完成 encaps/decaps。
 5. 生成 HSS 密钥，**尝试克隆/备份 → 观察预期中的拒绝**，并记录错误码。
 6. （若有 Backup HSM / V1 分区）备份并恢复 ML-DSA 密钥，用恢复后的密钥签名、外部验签。
 7. （若有 HA 组）在 HA 虚拟槽生成 ML-DSA 密钥，确认所有成员可见（参照官方示例）。
@@ -462,18 +527,20 @@
 
 ## M12 毕业项目 + 期末考试
 
-### 项目：PQ 混合签名与密钥传输服务 `labs/m12_capstone/`
+### 项目：PQ 混合签名与密钥传输服务 `labs/m12_capstone/`（Rust）
 
 **功能要求**
-1. **Signer 抽象**，至少两个后端：软件（OpenSSL / dilithium-py）和 PKCS#11（软件令牌或 Luna）。
+1. **`Signer` / `Kem` trait 抽象**，至少两个后端：软件（RustCrypto 或 aws-lc-rs）和 PKCS#11（软件令牌或 Luna，复用 M9 的 `luna_pqc` crate）。
 2. **混合双签**：secp256k1-ECDSA（或 Ed25519）+ ML-DSA-65；验签策略为"两者都必须通过"；序列化格式带算法标识和版本号（体现密码敏捷性）。
 3. **混合密钥传输**：X25519 + ML-KEM-768 → HKDF-SHA384（绑定记录）→ AES-256-GCM。
-4. **PQ-HD**：集成 M8 的硬化派生。
+4. **PQ-HD**：集成 R0 中 Rust 版的硬化派生（必须通过 M8 的 `test_vectors.json`）。
 5. **固件签名演示**：HSS/LMS（软件或 Luna），包含状态管理说明。
-6. 基准测试：各操作耗时和尺寸表。
+6. 对外接口：CLI（`clap`）或小型 HTTP 服务（`axum`）任选其一。
+7. 基准测试：用 `criterion` 测各操作耗时，并与阶段 A 的 Node 实现对比制表。
 
 **质量要求**
-- `pytest` 覆盖：KAT、往返、负面测试（篡改、错误 ctx、替换组件、降级攻击——去掉其中一个签名后验签必须失败）。
+- `cargo test` 覆盖：KAT、往返、负面测试（篡改、错误 ctx、替换组件、降级攻击——去掉其中一个签名后验签必须失败）、与 Node 实现的跨语言互操作测试。
+- `cargo clippy -- -D warnings` 无警告；密钥类型实现 `Zeroize`；`unsafe` 只出现在 FFI 模块且全部有 `// SAFETY:` 注释。
 - 文档：`DESIGN.md`、`THREAT_MODEL.md`（STRIDE 或攻击树）、`BENCHMARK.md`。
 
 **评分（满分 100）**：功能 35 / 安全性正确性 30 / 测试 20 / 文档 15；≥ 80 分通过。
@@ -495,7 +562,12 @@
 | NIST IR 8547（迁移时间线） | https://csrc.nist.gov/pubs/ir/8547/ipd |
 | NIST ACVP 测试向量 | https://github.com/usnistgov/ACVP-Server |
 | Open Quantum Safe（liboqs） | https://openquantumsafe.org |
-| kyber-py / dilithium-py（教学实现） | https://github.com/GiacomoPope/kyber-py · https://github.com/GiacomoPope/dilithium-py |
+| @noble/post-quantum（阶段 A） | https://github.com/paulmillr/noble-post-quantum |
+| @noble/curves · @noble/hashes | https://github.com/paulmillr/noble-curves · https://github.com/paulmillr/noble-hashes |
+| RustCrypto ml-kem / ml-dsa / slh-dsa（阶段 B） | https://github.com/RustCrypto/KEMs · https://github.com/RustCrypto/signatures |
+| aws-lc-rs | https://github.com/aws/aws-lc-rs |
+| cryptoki（Rust PKCS#11） | https://github.com/parallaxsecond/rust-cryptoki |
+| The Rust Book（R0） | https://doc.rust-lang.org/book/ |
 | SLIP-0010 | https://github.com/satoshilabs/slips/blob/master/slip-0010.md |
 | BIP 仓库（含 BIP-360） | https://github.com/bitcoin/bips |
 | Luna HSM 7 文档 | https://thalesdocs.com/gphsm/luna/7/docs/network/ |

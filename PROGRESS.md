@@ -18,6 +18,7 @@
 | M6 对称/KDF/混合 | ⬜ | | | |
 | M7 PQ-TLS 与 PKI | ⬜ | | | |
 | M8 PQ-HD 钱包 | ⬜ | | | |
+| R0 Rust 速成（过渡） | ⬜ | | | |
 | M9 PKCS#11 3.2 / Luna API | ⬜ | | | |
 | M10 Luna 7.9+ → Luna 8 | ⬜ | | | |
 | M11 迁移与合规 | ⬜ | | | |
@@ -30,8 +31,9 @@
 
 ## 环境信息
 - OpenSSL 版本：
-- Python 版本：
-- kyber-py / dilithium-py 版本：
+- Node.js 版本：
+- @noble/post-quantum 版本：
+- Rust / Cargo 版本（R0 起填写）：
 - 可用 HSM：S700 固件 ______ / 客户端 ______ / 实验分区类型 V0/V1 ______
 - Luna 8 / DPoD 访问：有 / 无
 

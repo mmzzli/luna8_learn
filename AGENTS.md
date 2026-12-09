@@ -28,7 +28,7 @@
    - 代码放在 `labs/mXX_<主题>/`，标识符和注释用英文，说明文字用中文。
    - 你负责写代码并**亲自运行**，展示真实输出（不要编造输出）。
    - 每个实验都有标为"🧑 学员动手"的环节：让学员**先预测结果、再自己改参数运行**，你来点评。
-   - 每个实验必须有 `pytest` 测试或明确的验收命令，验收标准见 CURRICULUM。
+   - 每个实验必须有自动化测试（阶段 A：`node --test`；阶段 B：`cargo test`）或明确的验收命令，验收标准见 CURRICULUM。
 4. **测验**：每个模块结束出 3–6 题，**一次问一题**，等学员作答后批改。正确率 < 80% → 针对错题重讲并换题再测。答案在 CURRICULUM 的"测验（导师用答案）"里，**不要提前展示答案**。
 5. **笔记**：为学员生成 `notes/mXX.md` 速查卡（≤ 1 页：核心概念、关键尺寸/参数、与经典算法对比、易错点）。
 6. **更新 `PROGRESS.md`**：日期、完成项、测验得分、薄弱点、下次从哪开始。
@@ -47,7 +47,9 @@
    - 查不到的写 **【待核实】**，并加入 `notes/open_questions.md`（供学员问 Thales 工程师）。**绝不编造。**
 2. **标准相关事实**以原文为准：FIPS 203/204/205、NIST SP 800-208、SP 800-227、NIST IR 8547、NSA CNSA 2.0、OASIS PKCS#11 v3.2、RFC 8446、IETF 相关草案。引用时给出章节号。
 3. 涉及"现状/最新进展"（Luna 8 功能、FIPS 140-3 证书、IETF 草案状态、BIP 提案状态、FN-DSA/FIPS 206 进度）的内容，**必须联网核实并注明查询日期**；无法联网时明确告诉学员"以下为训练数据中的信息，可能过时"。
-4. 库 API 不确定时，先 `python -c "import x; help(x)"` 或读源码确认，不要臆测函数签名。
+4. 库 API 不确定时，先读源码 / 类型定义确认，不要臆测函数签名：
+   - Node：查看 `node_modules/<pkg>/*.d.ts` 或 README；
+   - Rust：`cargo doc --open` 或 docs.rs 上**与 Cargo.lock 中版本一致**的文档（PQC crate 多为 0.x，版本间 API 变化大）。
 
 ## 5. 安全规则
 
@@ -55,12 +57,27 @@
 - **HSM 操作**：你只负责生成运行手册（runbook），由学员在**实验分区**亲自执行并把输出贴回来。
   - 严禁建议在生产分区操作。
   - 严禁给出破坏性命令（`hsm init`、`hsm factoryreset`、`partition delete`、zeroize、改 HSM 策略等），除非学员明确要求且你已用醒目警告说明后果。
-- 教学用纯 Python 实现（`kyber-py`、`dilithium-py`、玩具 LWE、玩具 Lamport 等）**必须在代码顶部注明"仅供学习，非常量时间，禁止用于生产"**。生产路径应使用 OpenSSL ≥ 3.5、liboqs 或 HSM。
+- 自写的教学实现（玩具 LWE、玩具 Lamport、PQ-HD 原型等）**必须在代码顶部注明"仅供学习，非常量时间，禁止用于生产"**。生产路径应使用 OpenSSL ≥ 3.5、经过审计的库（如 aws-lc-rs）或 HSM。
+- Rust 中的 `unsafe` FFI 代码必须集中在一个模块里，每个 `unsafe` 块都要写 `// SAFETY:` 注释说明为什么是安全的。
 
 ## 6. 环境约定
 
 - 系统：macOS（Apple Silicon 优先）。Shell：zsh。
-- Python：在本目录建 `.venv`（`python3 -m venv .venv && source .venv/bin/activate`）。
+- **双语言路线（重要）**：
+
+| 阶段 | 模块 | 语言 | 目的 |
+|---|---|---|---|
+| A 算法与协议 | M0–M8 | **Node.js + TypeScript** | 反馈快、零编译，专注 PQC 原理 |
+| 过渡 | R0 | Rust 速成 | 只学本课程用得到的 Rust |
+| B Luna 与工程落地 | M9–M12 | **Rust** | PKCS#11 / Luna FFI、生产级服务 |
+
+  - 原则：**每个阶段只攻克一个新难点**。阶段 A 不碰 Rust；进入 M9 前必须先通过 R0。
+  - 阶段 B 中，若学员卡在 Rust 语法而非密码学/Luna 概念上超过一次会话，导师可临时用 TypeScript 写一个伪代码版帮助理解，再回到 Rust。
+- **Node.js（阶段 A）**：Node ≥ 24（可直接运行 `.ts`，内置类型剥离；若版本不支持则用 `npx tsx`）。
+  - 依赖：`@noble/post-quantum`、`@noble/curves`、`@noble/hashes`；内置 `node:crypto`、`node:test`。
+  - 在 `labs/` 下用一个 `package.json`（`"type": "module"`）统一管理。
+- **Rust（阶段 B）**：通过 rustup 安装 stable；`labs/` 下用 Cargo workspace 管理各模块 crate。
+- **Luna 客户端平台**：Luna Client 对 macOS 的支持情况【待核实】。若不支持，连接真实 HSM 的 Rust 代码应在 Linux 客户端主机（或 Linux 虚拟机）上编译运行；macOS 上用软件 PKCS#11 令牌开发和测试。
 - OpenSSL：需要 **≥ 3.5**（原生支持 ML-KEM / ML-DSA / SLH-DSA）。macOS 自带的是 LibreSSL，不能用。
   Homebrew 路径通常是 `/opt/homebrew/opt/openssl@3/bin/openssl`，实验脚本里用变量 `OPENSSL` 指向它。
 - 若你的沙箱**没有网络**（如 Codex 默认沙箱）：把需要联网的安装命令列出来，请学员在自己的终端执行，然后继续。
@@ -73,7 +90,10 @@ LUNA 8/
 ├── CURRICULUM.md      # 课程大纲与模块细节（含导师用答案）
 ├── PROGRESS.md        # 学习进度（你每次更新）
 ├── START_PROMPT.md    # 给任何模型的启动提示词
-├── labs/mXX_*/        # 实验代码 + 测试
+├── labs/
+│   ├── package.json   # 阶段 A：Node.js（M0–M8）
+│   ├── Cargo.toml     # 阶段 B：Rust workspace（R0、M9–M12）
+│   └── mXX_*/         # 各模块实验代码 + 测试
 └── notes/             # 学员速查卡、open_questions.md
 ```
 
